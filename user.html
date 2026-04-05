@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>FF Tournament Hub</title>
+
+  <style>
+    body{
+      background:black;
+      color:white;
+      font-family:Arial;
+      text-align:center;
+    }
+
+    .card{
+      background:#111;
+      margin:10px;
+      padding:15px;
+      border-radius:10px;
+    }
+
+    button{
+      padding:10px;
+      background:red;
+      color:white;
+      border:none;
+      margin-top:10px;
+      cursor:pointer;
+    }
+
+    input{
+      padding:10px;
+      margin:5px;
+      width:80%;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🔥 FF Tournament Hub</h1>
+
+<!-- LOGIN -->
+<div id="loginPage">
+  <h2>Login</h2>
+  <input id="name" placeholder="Name"><br>
+  <input id="uid" placeholder="FF UID"><br>
+  <input id="phone" placeholder="Phone"><br>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- HOME -->
+<div id="homePage" style="display:none;">
+
+  <h2>Matches</h2>
+  <div id="matches"></div>
+
+  <h2>My Matches</h2>
+  <div id="myMatches"></div>
+
+</div>
+
+<script>
+
+let user = {};
+let payments = JSON.parse(localStorage.getItem("payments")) || [];
+
+/* LOGIN */
+function login(){
+
+  let name = document.getElementById("name").value;
+  let uid = document.getElementById("uid").value;
+  let phone = document.getElementById("phone").value;
+
+  if(!name || !uid || !phone){
+    alert("Fill all fields");
+    return;
+  }
+
+  user = {name, uid, phone};
+
+  localStorage.setItem("user", JSON.stringify(user));
+
+  document.getElementById("loginPage").style.display="none";
+  document.getElementById("homePage").style.display="block";
+
+  loadMatches();
+  loadMyMatches();
+}
+
+/* MATCHES */
+function loadMatches(){
+
+  let data = [
+    {title:"Solo Match", fee:10, roomId:"123456", password:"abcd"},
+    {title:"Duo Match", fee:20, roomId:"222222", password:"xyz"},
+    {title:"Squad Match", fee:50, roomId:"999999", password:"freefire"}
+  ];
+
+  let html = "";
+
+  data.forEach(d=>{
+    html += `
+      <div class="card">
+        <h3>${d.title}</h3>
+        <p>₹${d.fee}</p>
+        <button onclick="payMatch('${d.title}','${d.fee}','${d.roomId}','${d.password}')">
+          Join
+        </button>
+      </div>
+    `;
+  });
+
+  document.getElementById("matches").innerHTML = html;
+}
+
+/* PAYMENT PAGE */
+function payMatch(title, fee, roomId, password){
+
+  localStorage.setItem("tempMatch", JSON.stringify({
+    title, fee, roomId, password
+  }));
+
+  document.body.innerHTML = `
+    <h2>💰 Payment Page</h2>
+
+    <div class="card">
+      <h3>${title}</h3>
+      <p>Entry Fee: ₹${fee}</p>
+
+      <h3>Pay UPI</h3>
+      <h2>9966016696@ybl</h2>
+
+      <input id="txn" placeholder="Transaction ID"><br>
+
+      <button onclick="submitPayment()">Submit Payment</button>
+    </div>
+  `;
+}
+
+/* SUBMIT PAYMENT */
+function submitPayment(){
+
+  let data = JSON.parse(localStorage.getItem("tempMatch"));
+  let txn = document.getElementById("txn").value;
+
+  if(!txn){
+    alert("Enter Transaction ID");
+    return;
+  }
+
+  payments.push({
+    name: user.name,
+    uid: user.uid,
+    title: data.title,
+    fee: data.fee,
+    roomId: data.roomId,
+    password: data.password,
+    txnId: txn,
+    status: "pending"
+  });
+
+  localStorage.setItem("payments", JSON.stringify(payments));
+
+  alert("Payment Submitted ✅ Wait for Admin Approval");
+
+  location.reload();
+}
+
+/* MY MATCHES (🔥 FIXED LOGIC) */
+function loadMyMatches(){
+
+  let saved = JSON.parse(localStorage.getItem("payments")) || [];
+
+  let html = "";
+
+  saved.forEach(d=>{
+
+    html += `
+      <div class="card">
+        <h3>${d.title}</h3>
+        <p>Status: ${d.status}</p>
+        <p>Transaction: ${d.txnId}</p>
+    `;
+
+    // 🔥 ONLY SHOW AFTER APPROVAL
+    if(d.status === "approved"){
+      html += `
+        <p style="color:lime">Room ID: ${d.roomId}</p>
+        <p style="color:lime">Password: ${d.password}</p>
+      `;
+    } else {
+      html += `<p style="color:orange">Waiting for admin approval...</p>`;
+    }
+
+    html += `</div>`;
+  });
+
+  document.getElementById("myMatches").innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
